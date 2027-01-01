@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:uuid/uuid.dart';
 import '../../core/constants/db_constants.dart';
 import '../../core/database/database_helper.dart';
@@ -13,7 +15,7 @@ class SystemManagementRepository {
   Future<List<String>> getTablesList() async {
     final db = await _dbHelper.database;
     final result = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+      "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
     return result.map((r) => r['name'] as String).toList();
   }
@@ -21,7 +23,9 @@ class SystemManagementRepository {
   /// جلب عدد السجلات في جدول محدد
   Future<int> getRecordCount(String tableName) async {
     final db = await _dbHelper.database;
-    final result = await db.rawQuery('SELECT COUNT(*) as count FROM "$tableName"');
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM "$tableName"',
+    );
     return (result.first['count'] as num?)?.toInt() ?? 0;
   }
 
@@ -137,10 +141,14 @@ class SystemManagementRepository {
     }
 
     final db = await _dbHelper.database;
-    final now = DateTime.now().toIso8601String();
+    final nowDt = DateTime.now();
+    final now = nowDt.toIso8601String();
 
     await db.transaction((txn) async {
-      final records = await txn.query(tableName, where: 'deleted = 0 OR deleted IS NULL');
+      final records = await txn.query(
+        tableName,
+        where: 'deleted = 0 OR deleted IS NULL',
+      );
       int voidCount = 0;
 
       for (var record in records) {
@@ -187,10 +195,14 @@ class SystemManagementRepository {
           );
 
           // إنشاء حركة عكسية
-          final originalType = await _getOriginalTransactionType(txn, treasuryId);
+          final originalType = await _getOriginalTransactionType(
+            txn,
+            treasuryId,
+          );
           await txn.insert(DBConstants.tableTreasury, {
             'id': _uuid.v4(),
-            'transaction_number': 'VOID-${now.millisecondsSinceEpoch}-${recordId.substring(0, Math.min(4, recordId.length))}',
+            'transaction_number':
+                'VOID-${nowDt.millisecondsSinceEpoch}-${recordId.substring(0, min(4, recordId.length))}',
             'transaction_type': originalType == 'صرف' ? 'قبض' : 'صرف',
             'amount': amount,
             'source_module': 'إلغاء - $tableName',
@@ -217,14 +229,18 @@ class SystemManagementRepository {
         'user_id': 'admin',
         'module': 'مركز إدارة النظام',
         'action': 'إلغاء مالي آمن',
-        'new_data': 'إلغاء ${records.length} سجل من $tableName ($voidCount حركة عكسية)',
+        'new_data':
+            'إلغاء ${records.length} سجل من $tableName ($voidCount حركة عكسية)',
         'created_at': now,
       });
     });
   }
 
   /// جلب نوع الحركة الأصلية من الخزنة
-  Future<String> _getOriginalTransactionType(dynamic txn, String treasuryId) async {
+  Future<String> _getOriginalTransactionType(
+    dynamic txn,
+    String treasuryId,
+  ) async {
     final result = await txn.query(
       DBConstants.tableTreasury,
       columns: ['transaction_type'],
