@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../config/theme.dart';
 import '../../data/models/repair.dart';
 import '../../data/repositories/repair_repository.dart';
@@ -14,17 +13,17 @@ class RepairsScreen extends StatefulWidget {
 class _RepairsScreenState extends State<RepairsScreen> {
   final RepairRepository _repo = RepairRepository();
   final TextEditingController _searchController = TextEditingController();
-  
+
   List<Repair> _repairs = [];
   List<Repair> _filteredRepairs = [];
   List<String> _repairTypes = [];
-  
+
   double _todayTotal = 0;
   double _monthTotal = 0;
   double _yearTotal = 0;
   double _allTotal = 0;
   int _count = 0;
-  
+
   bool _isLoading = true;
   String? _selectedTypeFilter;
   String? _selectedDateFilter;
@@ -51,6 +50,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
     } catch (e) {
       _showError('خطأ في تحميل البيانات: $e');
     }
+    if (!mounted) return;
     setState(() => _isLoading = false);
   }
 
@@ -88,7 +88,6 @@ class _RepairsScreenState extends State<RepairsScreen> {
   }
 
   Future<void> _addRepair() async {
-    final typeCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     final amountCtrl = TextEditingController();
     final notesCtrl = TextEditingController();
@@ -203,6 +202,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                     repairDate: dateCtrl.text,
                     createdBy: 'admin',
                   );
+                  if (!ctx.mounted) return;
                   Navigator.pop(ctx, true);
                   _showSuccess('تم حفظ الإصلاح بنجاح');
                 } catch (e) {
@@ -218,7 +218,6 @@ class _RepairsScreenState extends State<RepairsScreen> {
   }
 
   Future<void> _editRepair(Repair repair) async {
-    final typeCtrl = TextEditingController(text: repair.repairType);
     final descCtrl = TextEditingController(text: repair.description);
     final amountCtrl = TextEditingController(text: repair.amount.toString());
     final notesCtrl = TextEditingController(text: repair.notes ?? '');
@@ -299,6 +298,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                     newAmount: newAmount,
                     notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
                   );
+                  if (!ctx.mounted) return;
                   Navigator.pop(ctx, true);
                   _showSuccess('تم تعديل الإصلاح بنجاح');
                 } catch (e) {
@@ -348,11 +348,11 @@ class _RepairsScreenState extends State<RepairsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Row(
+        title: const Row(
           children: [
-            const Icon(Icons.build, color: AppTheme.primaryColor),
-            const SizedBox(width: 8),
-            const Text('تفاصيل الإصلاح'),
+            Icon(Icons.build, color: AppTheme.primaryColor),
+            SizedBox(width: 8),
+            Text('تفاصيل الإصلاح'),
           ],
         ),
         content: SingleChildScrollView(
@@ -467,10 +467,10 @@ class _RepairsScreenState extends State<RepairsScreen> {
                                   Padding(padding: const EdgeInsets.all(8), child: Text(row['repair_date']?.toString() ?? '')),
                                   Padding(padding: const EdgeInsets.all(8), child: Text(row['repair_type']?.toString() ?? '')),
                                   Padding(padding: const EdgeInsets.all(8), child: Text(row['description']?.toString() ?? '')),
-                                  Padding(padding: const EdgeInsets.all(8), child: Text('${((row['amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}')),
+                                  Padding(padding: const EdgeInsets.all(8), child: Text(((row['amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0))),
                                 ],
                               );
-                            }).toList(),
+                            }),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -570,7 +570,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                                   Padding(padding: const EdgeInsets.all(8), child: Text(total.toStringAsFixed(0))),
                                 ],
                               );
-                            }).toList(),
+                            }),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -804,7 +804,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _showYearlyReport,
-                              icon: const Icon(Icons.calendar_year),
+                              icon: const Icon(Icons.calendar_today),
                               label: const Text('الجرد السنوي'),
                             ),
                           ),
@@ -868,7 +868,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                               child: ListTile(
                                 leading: CircleAvatar(
                                   backgroundColor: AppTheme.primaryColor.withAlpha(20),
-                                  child: Icon(Icons.build, color: AppTheme.primaryColor),
+                                  child: const Icon(Icons.build, color: AppTheme.primaryColor),
                                 ),
                                 title: Text(
                                   repair.description,
@@ -879,7 +879,7 @@ class _RepairsScreenState extends State<RepairsScreen> {
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('${repair.repairType}'),
+                                    Text(repair.repairType),
                                     Text(
                                       '${repair.repairDate} ${repair.repairTime ?? ''}',
                                       style: const TextStyle(fontSize: 12),
